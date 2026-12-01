@@ -21,9 +21,17 @@ jobs:
       - name: Letöltés
         run: |
           UA="terkep-adatok/1.0 (+https://github.com/${{ github.repository }})"
-          for U in https://download.geofabrik.de/europe/hungary-latest.osm.pbf https://download.openstreetmap.fr/extracts/europe/hungary-latest.osm.pbf; do
-            curl -fL --retry 3 --retry-delay 20 --connect-timeout 20 -A "$UA" -o in.osm.pbf "$U" && break
+          G=https://download.geofabrik.de/europe/hungary-latest.osm.pbf
+          ok=0
+          for try in 1 2 3 4; do
+            curl -fL --retry 2 --retry-delay 15 --retry-all-errors --connect-timeout 20 -A "$UA" -o in.osm.pbf "$G" && { ok=1; break; }
+            curl -6 -fL --retry 2 --retry-delay 15 --connect-timeout 20 -A "$UA" -o in.osm.pbf "$G" && { ok=1; break; }
+            for A in https://download.openstreetmap.fr/extracts/europe/hungary.osm.pbf https://download.openstreetmap.fr/extracts/europe/hungary-latest.osm.pbf; do
+              curl -fL --retry 2 --retry-delay 15 --connect-timeout 20 -A "$UA" -o in.osm.pbf "$A" && { ok=1; break 2; }
+            done
+            sleep $((60 * try))
           done
+          [ "$ok" = 1 ] || exit 1
           ls -la in.osm.pbf
       - name: Szűrés
         run: |
