@@ -1,0 +1,38 @@
+name: Földrengések (naponta, hetente teljes történet)
+
+on:
+  schedule:
+    - cron: '41 3 * * *'        # friss: elmúlt 35 nap, naponta
+    - cron: '23 2 * * 0'        # vasárnap: 1976 óta (teljes újraépítés)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'recent vagy hist'
+        required: false
+        default: 'recent'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quakes-${{ github.event.schedule == '23 2 * * 0' && 'hist' || inputs.mode || 'recent' }}
+  cancel-in-progress: false
+
+jobs:
+  quakes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mód
+        id: m
+        run: |
+          if [ "${{ github.event.schedule }}" = "23 2 * * 0" ]; then echo "mode=hist" >> "$GITHUB_OUTPUT";
+          elif [ -n "${{ inputs.mode }}" ]; then echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT";
+          else echo "mode=recent" >> "$GITHUB_OUTPUT"; fi
+      - name: Letöltés (USGS + EMSC)
+        run: python3 scripts/quakes.py ${{ steps.m.outputs.mode }}
+      - name: Feltöltés a data-latest kiadásba
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload data-latest quakes-${{ steps.m.outputs.mode }}.csv.gz --clobber
