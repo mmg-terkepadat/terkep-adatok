@@ -19,6 +19,8 @@ jobs:
       - name: Letöltés és számolás
         env:
           EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          EARTHDATA_USER: ${{ secrets.EARTHDATA_USER }}
+          EARTHDATA_PASS: ${{ secrets.EARTHDATA_PASS }}
         run: python3 scripts/ndvi.py
       - name: Feltöltés a data-latest kiadásba
         env:

@@ -4,8 +4,25 @@ Forrás: NASA LAADS DAAC (VNP13A3 vagy MOD13A3). Kimenet: ndvi_hu.json.gz  {u, p
 import os, json, gzip, math, time, subprocess, urllib.request
 import numpy as np, h5py
 
-TOK = os.environ.get('EARTHDATA_TOKEN', '').strip()
-if not TOK: raise SystemExit('Hiányzik az EARTHDATA_TOKEN secret.')
+def edl_token():
+    # Ha meg van adva felhasználónév + jelszó, minden futáskor friss tokent kérünk (a token 60 nap után lejár).
+    u, pw = os.environ.get('EARTHDATA_USER', '').strip(), os.environ.get('EARTHDATA_PASS', '')
+    if u and pw:
+        import base64
+        auth = 'Basic ' + base64.b64encode((u + ':' + pw).encode()).decode()
+        for url in ('https://urs.earthdata.nasa.gov/api/users/find_or_create_token', 'https://urs.earthdata.nasa.gov/api/users/token'):
+            try:
+                req = urllib.request.Request(url, data=b'', headers={'Authorization': auth}, method='POST')
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    t = json.loads(r.read()).get('access_token')
+                    if t:
+                        print('friss token', url.rsplit('/', 1)[1]); return t
+            except Exception as e:
+                print('token kérés hiba', url, e)
+    return os.environ.get('EARTHDATA_TOKEN', '').strip()
+
+TOK = edl_token()
+if not TOK: raise SystemExit('Hiányzik az Earthdata belépés (EARTHDATA_USER/PASS vagy EARTHDATA_TOKEN).')
 H = {'Authorization': 'Bearer ' + TOK, 'User-Agent': 'terkep-adatok (monthly NDVI)'}
 TILE = 'h19v04'
 
