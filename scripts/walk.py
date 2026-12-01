@@ -44,7 +44,7 @@ for s, la, lo, rk in places:
             for c, a, b, nm in grid.get((ci + di, cj + dj), ()):
                 dist = math.hypot((a - la) * 110540.0, (b - lo) * k)
                 if dist <= 1600: d.setdefault(c, []).append(int(dist))
-    res[s] = {c: sorted(v)[:6] for c, v in d.items()}
+    res[s] = {c: sorted(v)[:12] for c, v in d.items()}
 with gzip.open(out, 'wt', encoding='utf-8') as f:
     json.dump({'u': int(time.time()), 'p': res}, f, separators=(',', ':'))
 print('kész', len(res), res.get('tata'), res.get('kokut'))
