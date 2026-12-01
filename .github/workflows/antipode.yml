@@ -1,0 +1,28 @@
+name: Átfúrós oldal adatai (ETOPO + GeoNames, havonta)
+
+on:
+  schedule:
+    - cron: '7 4 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: antipode
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Csomagok
+        run: pip install --quiet numpy netCDF4
+      - name: Letöltés és lekicsinyítés
+        run: python3 scripts/antipode.py
+      - name: Feltöltés a data-latest kiadásba
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload data-latest etopo10.i16.gz cities15000.json.gz --clobber
