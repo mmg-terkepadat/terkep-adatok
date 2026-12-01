@@ -56,7 +56,10 @@ def find(ds, keys):
 parts = []
 for t in TILES:
     fn = files[t]
-    open(fn, 'wb').write(get(BASE.format(c=coll) + year + '/001/' + fn))
+    import subprocess
+    subprocess.run(['curl', '-sSfL', '--location-trusted', '--retry', '3', '-H', 'Authorization: Bearer ' + TOK,
+                    '-o', fn, BASE.format(c=coll) + year + '/001/' + fn], check=True)
+    print(t, 'letöltve', os.path.getsize(fn) // 1048576, 'MB')
     with h5py.File(fn, 'r') as f:
         cands = find(f, ['AllAngle_Composite_Snow_Free'])
         if not cands:
