@@ -1,4 +1,4 @@
-name: VIIRS éjszakai fények – Magyarország (egyszeri)
+name: Éjszakai fények (NASA Black Marble) – Magyarország (egyszeri)
 
 on:
   workflow_dispatch:
@@ -13,12 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Csomagok
-        run: pip install --quiet numpy rasterio
+        run: pip install --quiet numpy h5py
       - name: Letöltés és kivágás
         env:
-          EOG_USER: ${{ secrets.EOG_USER }}
-          EOG_PASS: ${{ secrets.EOG_PASS }}
-        run: python3 scripts/vnl.py
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: python3 scripts/blackmarble.py
       - name: Feltöltés a data-latest kiadásba
         env:
           GH_TOKEN: ${{ github.token }}
