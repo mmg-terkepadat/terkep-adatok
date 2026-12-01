@@ -1,0 +1,25 @@
+name: VIIRS éjszakai fények – Magyarország (egyszeri)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Csomagok
+        run: pip install --quiet numpy rasterio
+      - name: Letöltés és kivágás
+        env:
+          EOG_USER: ${{ secrets.EOG_USER }}
+          EOG_PASS: ${{ secrets.EOG_PASS }}
+        run: python3 scripts/vnl.py
+      - name: Feltöltés a data-latest kiadásba
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload data-latest vnl_hu.npz --clobber
