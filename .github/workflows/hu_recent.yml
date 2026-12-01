@@ -1,0 +1,26 @@
+name: Kell-e locsolni – HungaroMet friss napi adatok (naponta)
+
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hu-recent
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Letöltés
+        run: python3 scripts/hu_recent.py
+      - name: Feltöltés a data-latest kiadásba
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload data-latest hu_recent.json.gz --clobber
