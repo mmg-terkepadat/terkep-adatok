@@ -26,8 +26,9 @@ class H(osmium.SimpleHandler):
             name = t.get('ref') or t.get('name') or ''
             pts = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
             for (a, b), (c2, d) in zip(pts, pts[1:]):
+                sg = (c, a, b, c2, d, name)
                 for k in {cell(a, b), cell(c2, d)}:
-                    segs.setdefault(k, []).append((c, a, b, c2, d, name))
+                    segs.setdefault(k, []).append(sg)
         if t.get('aeroway') == 'aerodrome' and t.get('iata'):
             pts = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
             if pts:
@@ -51,15 +52,18 @@ def seg_dist(la, lo, a, b, c, d):
 res = {}
 for s, la, lo, rk in places:
     ci, cj = cell(la, lo)
-    best = {}; name = {}; length = {}
+    best = {}; name = {}; length = {}; seen = set()
     for di in range(-2, 3):
         for dj in range(-2, 3):
-            for c, a, b, c2, d, nm in segs.get((ci + di, cj + dj), ()):
+            for sg in segs.get((ci + di, cj + dj), ()):
+                if id(sg) in seen: continue
+                seen.add(id(sg))
+                c, a, b, c2, d, nm = sg
                 dist, L, _ = seg_dist(la, lo, a, b, c2, d)
                 if dist < best.get(c, 1e9):
                     best[c] = dist; name[c] = nm
                 if dist <= 1000:
-                    length[c] = length.get(c, 0) + L / 2  # cellahatáron kétszer számolt szakaszok miatt felezve, közelítés
+                    length[c] = length.get(c, 0) + L
     ap = None
     for nm, a, b in airports:
         dkm = math.hypot((a - la) * 110.54, (b - lo) * 111.32 * math.cos(math.radians(la)))
