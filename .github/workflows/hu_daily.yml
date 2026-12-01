@@ -1,0 +1,28 @@
+name: Születésnapi időjárás – HungaroMet napi adatok (havonta)
+
+on:
+  schedule:
+    - cron: '37 5 4 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hu-daily
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Csomagok
+        run: pip install --quiet numpy
+      - name: Letöltés és csomagolás
+        run: python3 scripts/hu_daily.py
+      - name: Feltöltés a data-latest kiadásba
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload data-latest hu_daily.tar.gz --clobber
