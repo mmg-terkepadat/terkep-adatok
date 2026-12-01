@@ -1,0 +1,26 @@
+name: Növényzet – NASA havi NDVI (havonta)
+
+on:
+  schedule:
+    - cron: '43 6 9 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Csomagok
+        run: pip install --quiet numpy h5py
+      - name: Letöltés és számolás
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: python3 scripts/ndvi.py
+      - name: Feltöltés a data-latest kiadásba
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload data-latest ndvi_hu.json.gz --clobber
