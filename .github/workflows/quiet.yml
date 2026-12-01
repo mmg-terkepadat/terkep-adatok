@@ -1,4 +1,4 @@
-name: Csendindex – zajforrások OSM-ből (havonta)
+name: Csendindex és gyalogos-index – OSM-ből (havonta)
 
 on:
   schedule:
@@ -30,7 +30,11 @@ jobs:
           osmium tags-filter in.osm.pbf w/highway=motorway,trunk,primary,secondary w/railway=rail nw/aeroway=aerodrome -o f.osm.pbf --overwrite
       - name: Számolás
         run: python3 scripts/quiet.py f.osm.pbf quiet_hu.json.gz
+      - name: Gyalogos-index
+        run: |
+          osmium tags-filter in.osm.pbf nwr/shop nwr/amenity nwr/highway=bus_stop nwr/railway=station,halt,tram_stop nwr/public_transport=platform nwr/leisure=park,playground,sports_centre,pitch,fitness_station -o w.osm.pbf --overwrite
+          python3 scripts/walk.py w.osm.pbf walk_hu.json.gz
       - name: Feltöltés a data-latest kiadásba
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload data-latest quiet_hu.json.gz --clobber
+        run: gh release upload data-latest quiet_hu.json.gz walk_hu.json.gz --clobber
