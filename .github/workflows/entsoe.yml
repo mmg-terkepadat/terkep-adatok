@@ -1,0 +1,29 @@
+name: Áramár – ENTSO-E másnapi árak (naponta kétszer)
+
+on:
+  schedule:
+    - cron: '27 12 * * *'
+    - cron: '43 16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: entsoe
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Letöltés
+        env:
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+        run: python3 scripts/entsoe.py
+      - name: Feltöltés a data-latest kiadásba
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload data-latest prices.json.gz --clobber
