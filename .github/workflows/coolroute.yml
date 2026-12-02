@@ -1,0 +1,43 @@
+name: Hűvös útvonaltervező – árnyékos gyalogos hálózat (negyedévente)
+
+on:
+  schedule:
+    - cron: '11 3 20 */3 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Eszközök
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          pip install --quiet osmium numpy pillow
+      - name: Letöltés
+        run: |
+          UA="terkep-adatok/1.0 (+https://github.com/${{ github.repository }})"
+          G=https://download.geofabrik.de/europe/hungary-latest.osm.pbf
+          ok=0
+          for try in 1 2 3 4; do
+            curl -fL --retry 2 --retry-delay 15 --retry-all-errors --connect-timeout 20 -A "$UA" -o in.osm.pbf "$G" && { ok=1; break; }
+            curl -6 -fL --retry 2 --retry-delay 15 --connect-timeout 20 -A "$UA" -o in.osm.pbf "$G" && { ok=1; break; }
+            for A in https://download.openstreetmap.fr/extracts/europe/hungary.osm.pbf; do
+              curl -fL --retry 2 --retry-delay 15 --connect-timeout 20 -A "$UA" -o in.osm.pbf "$A" && { ok=1; break 2; }
+            done
+            sleep $((60 * try))
+          done
+          [ "$ok" = 1 ] || exit 1
+      - name: Szűrés
+        run: |
+          osmium tags-filter in.osm.pbf w/highway n/natural=tree w/natural=tree_row,wood,scrub,water w/waterway=river,canal,stream w/leisure=park,garden,nature_reserve w/landuse=forest,cemetery,orchard,reservoir -o f.osm.pbf --overwrite
+      - name: Számolás
+        run: python3 scripts/coolroute.py f.osm.pbf coolroute.tar.gz
+      - name: Feltöltés a data-latest kiadásba
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload data-latest coolroute.tar.gz --clobber
